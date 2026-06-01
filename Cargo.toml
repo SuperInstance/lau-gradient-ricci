@@ -1,0 +1,15 @@
+[package]
+name = "lau-gradient-ricci"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/SuperInstance/lau-gradient-ricci"
+description = "Ricci curvature of information geometry: Fisher metric, Riemann/Ricci curvature, Bakry-Émery theory, and spectral gap on statistical manifolds"
+
+[dependencies]
+nalgebra = { version = "0.33", features = ["serde-serialize"] }
+serde = { version = "1", features = ["derive"] }
+num-traits = "0.2"
+
+[dev-dependencies]
+approx = "0.5"
