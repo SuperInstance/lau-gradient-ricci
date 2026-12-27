@@ -335,3 +335,11 @@ This accounts for the local geometry: a unit change in $\theta$ costs different 
 ## License
 
 MIT License. See [LICENSE](LICENSE) for details.
+
+## Proving ground
+
+Measured on the ProArt proving ground, 2026-12-27:
+
+- cargo test on ProArt (CARGO_BUILD_JOBS=2): 77 passed, 0 failed.
+- cargo clippy --all-targets: rc=101, 22 warning lines.
+- no example/bench in repo; test counts above are the measured record.

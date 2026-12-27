@@ -6,6 +6,11 @@ license = "MIT"
 repository = "https://github.com/SuperInstance/lau-gradient-ricci"
 description = "Ricci curvature of information geometry: Fisher metric, Riemann/Ricci curvature, Bakry-Émery theory, and spectral gap on statistical manifolds"
 
+homepage = "https://github.com/SuperInstance/lau-gradient-ricci"
+documentation = "https://docs.rs/lau-gradient-ricci"
+readme = "README.md"
+keywords = ["lau", "gradient", "ricci", "mathematics", "rust"]
+categories = ["mathematics", "science"]
 [dependencies]
 nalgebra = { version = "0.33", features = ["serde-serialize"] }
 serde = { version = "1", features = ["derive"] }
