@@ -6,13 +6,13 @@
 //! - Zero curvature → moderate convergence (flat geometry)
 //! - Negative curvature → slow convergence (beliefs can diverge)
 
+use crate::bakry_emery::BakryEmeryCurvature;
+use crate::fisher::{FisherManifold, StatisticalFamily};
+use crate::geodesic::GeodesicDistance;
+use crate::ricci::RicciTensor;
+use crate::spectral::SpectralGap;
 use nalgebra::DMatrix;
 use serde::{Deserialize, Serialize};
-use crate::fisher::{FisherManifold, StatisticalFamily};
-use crate::ricci::RicciTensor;
-use crate::bakry_emery::BakryEmeryCurvature;
-use crate::spectral::SpectralGap;
-use crate::geodesic::GeodesicDistance;
 
 /// Analysis of an agent's belief space geometry.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -77,8 +77,7 @@ impl BeliefGeometry {
         let point = crate::fisher::ManifoldPoint::new(belief_a.to_vec(), family);
         let g = metric_fn(belief_a);
         let manifold = FisherManifold::from_metric(point, g);
-        let gd = GeodesicDistance::approximate_straight_line(
-            &manifold, belief_b, metric_fn, 100);
+        let gd = GeodesicDistance::approximate_straight_line(&manifold, belief_b, metric_fn, 100);
         gd.distance
     }
 
@@ -158,12 +157,11 @@ pub enum CurvatureRegime {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use approx::assert_relative_eq;
 
     fn normal_metric_fn(th: &[f64]) -> DMatrix<f64> {
         let sigma = th[1].max(0.01);
         let s2 = sigma * sigma;
-        DMatrix::from_row_slice(2, 2, &[1.0/s2, 0.0, 0.0, 2.0/s2])
+        DMatrix::from_row_slice(2, 2, &[1.0 / s2, 0.0, 0.0, 2.0 / s2])
     }
 
     fn categorical_metric_fn(th: &[f64]) -> DMatrix<f64> {
@@ -172,7 +170,11 @@ mod tests {
         let mut gg = DMatrix::zeros(dd, dd);
         for ii in 0..dd {
             for jj in 0..dd {
-                gg[(ii, jj)] = if ii == jj { 1.0/th[ii].max(0.001) } else { 0.0 } + 1.0/tk.max(0.001);
+                gg[(ii, jj)] = if ii == jj {
+                    1.0 / th[ii].max(0.001)
+                } else {
+                    0.0
+                } + 1.0 / tk.max(0.001);
             }
         }
         gg
@@ -214,7 +216,9 @@ mod tests {
     #[test]
     fn test_belief_distance() {
         let d = BeliefGeometry::belief_distance(
-            &[0.0, 1.0], &[0.5, 1.0], &normal_metric_fn,
+            &[0.0, 1.0],
+            &[0.5, 1.0],
+            &normal_metric_fn,
             StatisticalFamily::MultivariateNormal { dim: 1 },
         );
         assert!(d > 0.0);
@@ -224,7 +228,9 @@ mod tests {
     #[test]
     fn test_beliefs_converged() {
         assert!(BeliefGeometry::beliefs_converged(
-            &[0.0, 1.0], &[0.001, 1.0], 0.1,
+            &[0.0, 1.0],
+            &[0.001, 1.0],
+            0.1,
             &normal_metric_fn,
             StatisticalFamily::MultivariateNormal { dim: 1 },
         ));
@@ -233,7 +239,9 @@ mod tests {
     #[test]
     fn test_beliefs_not_converged() {
         assert!(!BeliefGeometry::beliefs_converged(
-            &[0.0, 1.0], &[5.0, 1.0], 0.01,
+            &[0.0, 1.0],
+            &[5.0, 1.0],
+            0.01,
             &normal_metric_fn,
             StatisticalFamily::MultivariateNormal { dim: 1 },
         ));

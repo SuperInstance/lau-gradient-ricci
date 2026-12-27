@@ -2,13 +2,13 @@
 //!
 //! Γ^k_ij = ½ G^{kl} (∂_i G_{jl} + ∂_j G_{il} - ∂_l G_{ij})
 
+use crate::fisher::FisherManifold;
 use nalgebra::DMatrix;
 use serde::{Deserialize, Serialize};
-use crate::fisher::FisherManifold;
 
 /// Christoffel symbols (Levi-Civita connection coefficients).
 ///
-/// Stored as Γ^k_{ij} = symbols[k][i][j], i.e., indexed by (upper, lower_i, lower_j).
+/// Stored as Γ^k_{ij} = symbols\[k\]\[i\]\[j\], i.e., indexed by (upper, lower_i, lower_j).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChristoffelSymbols {
     /// Dimension of the manifold.
@@ -65,19 +65,19 @@ impl ChristoffelSymbols {
     pub fn categorical(theta: &[f64]) -> Self {
         let km1 = theta.len();
         let d = km1;
-        let theta_k = 1.0 - theta.iter().sum::<f64>();
+        let _theta_k = 1.0 - theta.iter().sum::<f64>();
 
         // G_ij = δ_ij/θᵢ + 1/θ_k
         // G^{ij} = θᵢ(δ_ij - θⱼ)
         // ∂G_{ij}/∂θ_m = δ_ij δ_im * (-1/θᵢ²) + 1/θ_k²
         //   = -δ_im δ_ij/θᵢ² + 1/θ_k²
 
-        let mut symbols = vec![vec![0.0; d * d]; d];
-        for k in 0..d {
-            for i in 0..d {
-                for j in 0..d {
-                    let mut val = 0.0;
-                    for l in 0..d {
+        let _symbols = vec![vec![0.0; d * d]; d];
+        for _k in 0..d {
+            for _i in 0..d {
+                for _j in 0..d {
+                    let _val = 0.0;
+                    for _l in 0..d {
                         // dg[i][(j,l)] = -δ_{im}δ_{jl}/θ_l² + 1/θ_k² ... simplified approach
                         // Use the formula: Γ^k_{ij} = δ_{ik}θ_i - θ_i θ_j ... known result
                         // For the simplex: Γ^k_{ij} = δ_{ik} δ_{ij} θ_i - θ_i θ_j
@@ -105,7 +105,7 @@ impl ChristoffelSymbols {
 
         // Actually, let's just compute numerically for categorical too.
         let metric_fn = |th: &[f64]| -> DMatrix<f64> {
-            let kk = th.len() + 1;
+            let _kk = th.len() + 1;
             let tk = 1.0 - th.iter().sum::<f64>();
             let dd = th.len();
             let mut gg = DMatrix::zeros(dd, dd);
@@ -147,7 +147,7 @@ impl ChristoffelSymbols {
         true
     }
 
-    /// Create from raw symbols array [k][i*dim+j].
+    /// Create from raw symbols array \[k\]\[i*dim+j\].
     pub fn from_raw(dim: usize, symbols: Vec<Vec<f64>>) -> Self {
         assert_eq!(symbols.len(), dim);
         for s in &symbols {
@@ -170,10 +170,7 @@ mod tests {
         let metric_fn = |th: &[f64]| -> DMatrix<f64> {
             let sigma = th[1];
             let s2 = sigma * sigma;
-            DMatrix::from_row_slice(2, 2, &[
-                1.0/s2, 0.0,
-                0.0, 2.0/s2,
-            ])
+            DMatrix::from_row_slice(2, 2, &[1.0 / s2, 0.0, 0.0, 2.0 / s2])
         };
         let manifold = FisherManifold::univariate_normal(0.0, 2.0);
         let christoffel = ChristoffelSymbols::from_metric(&manifold, &metric_fn);
@@ -187,7 +184,7 @@ mod tests {
         let metric_fn = |th: &[f64]| -> DMatrix<f64> {
             let sigma = th[1];
             let s2 = sigma * sigma;
-            DMatrix::from_row_slice(2, 2, &[1.0/s2, 0.0, 0.0, 2.0/s2])
+            DMatrix::from_row_slice(2, 2, &[1.0 / s2, 0.0, 0.0, 2.0 / s2])
         };
         let manifold = FisherManifold::univariate_normal(1.0, 1.0);
         let christoffel = ChristoffelSymbols::from_metric(&manifold, &metric_fn);
@@ -214,13 +211,10 @@ mod tests {
 
     #[test]
     fn test_christoffel_set() {
-        let symbols = vec![
-            vec![0.0; 4],
-            vec![0.0; 4],
-        ];
+        let symbols = vec![vec![0.0; 4], vec![0.0; 4]];
         let mut c = ChristoffelSymbols::from_raw(2, symbols);
-        c.set(0, 1, 1, 3.14);
-        assert_relative_eq!(c.get(0, 1, 1), 3.14, epsilon = 1e-10);
+        c.set(0, 1, 1, 3.1);
+        assert_relative_eq!(c.get(0, 1, 1), 3.1, epsilon = 1e-10);
     }
 
     #[test]
@@ -237,7 +231,10 @@ mod tests {
                 }
             }
         }
-        assert!(has_nonzero, "Categorical Christoffel symbols should be non-zero for non-uniform distributions");
+        assert!(
+            has_nonzero,
+            "Categorical Christoffel symbols should be non-zero for non-uniform distributions"
+        );
     }
 
     #[test]
@@ -245,7 +242,7 @@ mod tests {
         let metric_fn = |th: &[f64]| -> DMatrix<f64> {
             let sigma = th[1];
             let s2 = sigma * sigma;
-            DMatrix::from_row_slice(2, 2, &[1.0/s2, 0.0, 0.0, 2.0/s2])
+            DMatrix::from_row_slice(2, 2, &[1.0 / s2, 0.0, 0.0, 2.0 / s2])
         };
         let manifold = FisherManifold::univariate_normal(0.0, 1.0);
         let christoffel = ChristoffelSymbols::from_metric(&manifold, &metric_fn);

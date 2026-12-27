@@ -4,9 +4,9 @@
 //! For the (μ,σ) parameterization of the normal distribution, this equals the
 //! hyperbolic distance on the upper half-plane.
 
+use crate::fisher::FisherManifold;
 use nalgebra::{DMatrix, DVector};
 use serde::{Deserialize, Serialize};
-use crate::fisher::FisherManifold;
 
 /// Geodesic distance computation on statistical manifolds.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -33,17 +33,25 @@ impl GeodesicDistance {
         n_steps: usize,
     ) -> Self {
         let theta_start = &manifold_start.point.theta;
-        let d = DVector::from_iterator(theta_start.len(),
-            theta_end.iter().zip(theta_start.iter()).map(|(e, s)| e - s));
+        let d = DVector::from_iterator(
+            theta_start.len(),
+            theta_end.iter().zip(theta_start.iter()).map(|(e, s)| e - s),
+        );
 
         // Simpson's rule
-        let n = if n_steps % 2 == 1 { n_steps + 1 } else { n_steps };
+        let n = if n_steps % 2 == 1 {
+            n_steps + 1
+        } else {
+            n_steps
+        };
         let dt = 1.0 / n as f64;
         let mut integral = 0.0;
 
         for i in 0..=n {
             let t = i as f64 / n as f64;
-            let theta_t: Vec<f64> = theta_start.iter().zip(d.iter())
+            let theta_t: Vec<f64> = theta_start
+                .iter()
+                .zip(d.iter())
                 .map(|(s, di)| s + t * di)
                 .collect();
             let g = metric_fn(&theta_t);
@@ -105,7 +113,9 @@ impl GeodesicDistance {
         let mut path: Vec<Vec<f64>> = (0..=n_points)
             .map(|i| {
                 let t = i as f64 / n_points as f64;
-                theta_start.iter().zip(theta_end.iter())
+                theta_start
+                    .iter()
+                    .zip(theta_end.iter())
                     .map(|(s, e)| s + t * (e - s))
                     .collect()
             })
@@ -119,7 +129,11 @@ impl GeodesicDistance {
                 let curr = &path[i];
                 let next = &path[i + 1];
                 let g = metric_fn(curr);
-                let g_inv = g.clone().try_inverse().unwrap_or_else(|| g.clone().pseudo_inverse(1e-12).unwrap_or_else(|_| g.clone()));
+                let g_inv = g.clone().try_inverse().unwrap_or_else(|| {
+                    g.clone()
+                        .pseudo_inverse(1e-12)
+                        .unwrap_or_else(|_| g.clone())
+                });
 
                 // Move midpoint toward geodesic: θ_i ← ½(θ_{i-1} + θ_{i+1}) in metric
                 for j in 0..curr.len() {
@@ -145,7 +159,7 @@ mod tests {
     fn normal_metric_fn(th: &[f64]) -> DMatrix<f64> {
         let sigma = th[1].max(0.01);
         let s2 = sigma * sigma;
-        DMatrix::from_row_slice(2, 2, &[1.0/s2, 0.0, 0.0, 2.0/s2])
+        DMatrix::from_row_slice(2, 2, &[1.0 / s2, 0.0, 0.0, 2.0 / s2])
     }
 
     #[test]
@@ -196,7 +210,11 @@ mod tests {
     fn test_straight_line_approximation() {
         let manifold = FisherManifold::univariate_normal(0.0, 1.0);
         let gd = GeodesicDistance::approximate_straight_line(
-            &manifold, &[1.0, 1.0], &normal_metric_fn, 100);
+            &manifold,
+            &[1.0, 1.0],
+            &normal_metric_fn,
+            100,
+        );
         let exact = GeodesicDistance::normal_exact(0.0, 1.0, 1.0, 1.0);
         // Approximate should be close to exact (within ~20% for straight-line)
         assert!(gd.distance > 0.0);
@@ -206,8 +224,7 @@ mod tests {
     #[test]
     fn test_geodesic_path() {
         let manifold = FisherManifold::univariate_normal(0.0, 1.0);
-        let path = GeodesicDistance::geodesic_path(
-            &manifold, &[1.0, 2.0], 10, &normal_metric_fn);
+        let path = GeodesicDistance::geodesic_path(&manifold, &[1.0, 2.0], 10, &normal_metric_fn);
         assert_eq!(path.len(), 11);
         // First point should be start
         assert_relative_eq!(path[0][0], 0.0, epsilon = 1e-6);
@@ -219,7 +236,11 @@ mod tests {
     fn test_distance_positive() {
         let manifold = FisherManifold::univariate_normal(0.0, 1.0);
         let gd = GeodesicDistance::approximate_straight_line(
-            &manifold, &[0.5, 2.0], &normal_metric_fn, 50);
+            &manifold,
+            &[0.5, 2.0],
+            &normal_metric_fn,
+            50,
+        );
         assert!(gd.distance > 0.0);
     }
 }

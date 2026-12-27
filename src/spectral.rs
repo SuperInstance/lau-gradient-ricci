@@ -3,8 +3,8 @@
 //! λ₁ ≥ K · (N/(N-1))  (Lichnerowicz bound for CD(K,N) with N > 1)
 //! λ₁ ≥ K              (Bakry-Émery bound for general K)
 
-use serde::{Deserialize, Serialize};
 use crate::bakry_emery::BakryEmeryCurvature;
+use serde::{Deserialize, Serialize};
 
 /// Spectral gap analysis.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -111,13 +111,13 @@ mod tests {
     use super::*;
     use crate::fisher::FisherManifold;
     use crate::ricci::RicciTensor;
-    use nalgebra::DMatrix;
     use approx::assert_relative_eq;
+    use nalgebra::DMatrix;
 
     fn normal_metric_fn(th: &[f64]) -> DMatrix<f64> {
         let sigma = th[1];
         let s2 = sigma * sigma;
-        DMatrix::from_row_slice(2, 2, &[1.0/s2, 0.0, 0.0, 2.0/s2])
+        DMatrix::from_row_slice(2, 2, &[1.0 / s2, 0.0, 0.0, 2.0 / s2])
     }
 
     #[test]
@@ -163,8 +163,12 @@ mod tests {
     #[test]
     fn test_convergence_half_life() {
         let be = BakryEmeryCurvature {
-            dim: 2, k_be: 1.0, n_eff: 2.0,
-            cd_satisfied: true, ricci_min_eigenvalue: 1.0, scalar_curvature: 2.0,
+            dim: 2,
+            k_be: 1.0,
+            n_eff: 2.0,
+            cd_satisfied: true,
+            ricci_min_eigenvalue: 1.0,
+            scalar_curvature: 2.0,
         };
         let sg = SpectralGap::from_bakry_emery(&be);
         assert!(sg.convergence_half_life().is_finite());
@@ -174,8 +178,12 @@ mod tests {
     #[test]
     fn test_time_to_accuracy() {
         let be = BakryEmeryCurvature {
-            dim: 2, k_be: 1.0, n_eff: 2.0,
-            cd_satisfied: true, ricci_min_eigenvalue: 1.0, scalar_curvature: 2.0,
+            dim: 2,
+            k_be: 1.0,
+            n_eff: 2.0,
+            cd_satisfied: true,
+            ricci_min_eigenvalue: 1.0,
+            scalar_curvature: 2.0,
         };
         let sg = SpectralGap::from_bakry_emery(&be);
         let t = sg.time_to_accuracy(0.01);
@@ -186,8 +194,12 @@ mod tests {
     #[test]
     fn test_wasserstein_mixing_time() {
         let be = BakryEmeryCurvature {
-            dim: 2, k_be: 0.5, n_eff: 2.0,
-            cd_satisfied: true, ricci_min_eigenvalue: 0.5, scalar_curvature: 1.0,
+            dim: 2,
+            k_be: 0.5,
+            n_eff: 2.0,
+            cd_satisfied: true,
+            ricci_min_eigenvalue: 0.5,
+            scalar_curvature: 1.0,
         };
         let sg = SpectralGap::from_bakry_emery(&be);
         let t = sg.wasserstein_mixing_time(0.01);
@@ -198,8 +210,12 @@ mod tests {
     #[test]
     fn test_best_lower_bound() {
         let be = BakryEmeryCurvature {
-            dim: 3, k_be: 1.0, n_eff: 3.0,
-            cd_satisfied: true, ricci_min_eigenvalue: 1.0, scalar_curvature: 3.0,
+            dim: 3,
+            k_be: 1.0,
+            n_eff: 3.0,
+            cd_satisfied: true,
+            ricci_min_eigenvalue: 1.0,
+            scalar_curvature: 3.0,
         };
         let sg = SpectralGap::from_bakry_emery(&be);
         // Lichnerowicz: 1.0 * 3/2 = 1.5
@@ -211,8 +227,12 @@ mod tests {
     #[test]
     fn test_summary() {
         let be = BakryEmeryCurvature {
-            dim: 2, k_be: 1.0, n_eff: 2.0,
-            cd_satisfied: true, ricci_min_eigenvalue: 1.0, scalar_curvature: 2.0,
+            dim: 2,
+            k_be: 1.0,
+            n_eff: 2.0,
+            cd_satisfied: true,
+            ricci_min_eigenvalue: 1.0,
+            scalar_curvature: 2.0,
         };
         let sg = SpectralGap::from_bakry_emery(&be);
         let s = sg.summary();
@@ -223,8 +243,12 @@ mod tests {
     #[test]
     fn test_zero_k_infinite_half_life() {
         let be = BakryEmeryCurvature {
-            dim: 2, k_be: 0.0, n_eff: 2.0,
-            cd_satisfied: true, ricci_min_eigenvalue: 0.0, scalar_curvature: 0.0,
+            dim: 2,
+            k_be: 0.0,
+            n_eff: 2.0,
+            cd_satisfied: true,
+            ricci_min_eigenvalue: 0.0,
+            scalar_curvature: 0.0,
         };
         let sg = SpectralGap::from_bakry_emery(&be);
         assert_eq!(sg.convergence_half_life(), f64::INFINITY);

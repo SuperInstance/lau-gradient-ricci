@@ -3,10 +3,10 @@
 //! Ric_ij = R^k_{ikj} (contraction of Riemann)
 //! R = g^{ij} Ric_ij (scalar curvature)
 
+use crate::fisher::FisherManifold;
+use crate::riemann::RiemannTensor;
 use nalgebra::DMatrix;
 use serde::{Deserialize, Serialize};
-use crate::riemann::RiemannTensor;
-use crate::fisher::FisherManifold;
 
 /// Ricci curvature tensor.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -37,7 +37,12 @@ impl RicciTensor {
         }
 
         // Scalar curvature: R = g^{ij} Ric_ij
-        let g_inv = metric.clone().try_inverse().unwrap_or_else(|| metric.clone().pseudo_inverse(1e-12).unwrap_or_else(|_| metric.clone()));
+        let g_inv = metric.clone().try_inverse().unwrap_or_else(|| {
+            metric
+                .clone()
+                .pseudo_inverse(1e-12)
+                .unwrap_or_else(|_| metric.clone())
+        });
         let scalar = (&g_inv * &ric).trace();
 
         Self {
@@ -75,12 +80,20 @@ impl RicciTensor {
 
     /// Minimum eigenvalue of the Ricci tensor (gives curvature bound).
     pub fn min_eigenvalue(&self) -> f64 {
-        self.tensor.symmetric_eigenvalues().iter().cloned().fold(f64::INFINITY, f64::min)
+        self.tensor
+            .symmetric_eigenvalues()
+            .iter()
+            .cloned()
+            .fold(f64::INFINITY, f64::min)
     }
 
     /// Maximum eigenvalue.
     pub fn max_eigenvalue(&self) -> f64 {
-        self.tensor.symmetric_eigenvalues().iter().cloned().fold(f64::NEG_INFINITY, f64::max)
+        self.tensor
+            .symmetric_eigenvalues()
+            .iter()
+            .cloned()
+            .fold(f64::NEG_INFINITY, f64::max)
     }
 
     /// Sectional curvature in the plane spanned by unit vectors u, v.
@@ -100,7 +113,7 @@ mod tests {
     fn normal_metric_fn(th: &[f64]) -> DMatrix<f64> {
         let sigma = th[1];
         let s2 = sigma * sigma;
-        DMatrix::from_row_slice(2, 2, &[1.0/s2, 0.0, 0.0, 2.0/s2])
+        DMatrix::from_row_slice(2, 2, &[1.0 / s2, 0.0, 0.0, 2.0 / s2])
     }
 
     #[test]
@@ -130,7 +143,7 @@ mod tests {
             let mut gg = DMatrix::zeros(dd, dd);
             for ii in 0..dd {
                 for jj in 0..dd {
-                    gg[(ii, jj)] = if ii == jj { 1.0/th[ii] } else { 0.0 } + 1.0/tk;
+                    gg[(ii, jj)] = if ii == jj { 1.0 / th[ii] } else { 0.0 } + 1.0 / tk;
                 }
             }
             gg

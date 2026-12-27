@@ -6,10 +6,9 @@
 //! - Entropy decays at rate 2K
 //! - Ergodic mixing rate is ≥ K
 
+use crate::ricci::RicciTensor;
 use nalgebra::DMatrix;
 use serde::{Deserialize, Serialize};
-use crate::ricci::RicciTensor;
-use crate::fisher::FisherManifold;
 
 /// Bakry-Émery curvature analysis.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -74,7 +73,12 @@ impl BakryEmeryCurvature {
         n_dim: f64,
     ) -> Self {
         let d = ricci.dim;
-        let g_inv = metric.clone().try_inverse().unwrap_or_else(|| metric.clone().pseudo_inverse(1e-12).unwrap_or_else(|_| metric.clone()));
+        let g_inv = metric.clone().try_inverse().unwrap_or_else(|| {
+            metric
+                .clone()
+                .pseudo_inverse(1e-12)
+                .unwrap_or_else(|_| metric.clone())
+        });
 
         // Ric_BE_ij = Ric_ij + (Hess V)_ij - (1/(N-d)) (∇V)_i (∇V)_j
         // where (∇V)^i = g^{ij} ∂_j V
@@ -90,7 +94,11 @@ impl BakryEmeryCurvature {
             ric_be -= (1.0 / n_minus_d) * &grad_cov;
         }
 
-        let ric_be_min = ric_be.symmetric_eigenvalues().iter().cloned().fold(f64::INFINITY, f64::min);
+        let ric_be_min = ric_be
+            .symmetric_eigenvalues()
+            .iter()
+            .cloned()
+            .fold(f64::INFINITY, f64::min);
         let k_be = ric_be_min;
 
         Self {
@@ -147,7 +155,7 @@ mod tests {
     fn normal_metric_fn(th: &[f64]) -> DMatrix<f64> {
         let sigma = th[1];
         let s2 = sigma * sigma;
-        DMatrix::from_row_slice(2, 2, &[1.0/s2, 0.0, 0.0, 2.0/s2])
+        DMatrix::from_row_slice(2, 2, &[1.0 / s2, 0.0, 0.0, 2.0 / s2])
     }
 
     #[test]
@@ -167,7 +175,10 @@ mod tests {
         let ricci = RicciTensor::from_manifold(&manifold, &normal_metric_fn);
         let be = BakryEmeryCurvature::from_ricci(&ricci);
         // The Gaussian curvature is -1/2, so Ricci eigenvalues are around -1/2
-        assert!(be.k_be < 0.0, "Normal distribution (μ,σ) should have negative curvature");
+        assert!(
+            be.k_be < 0.0,
+            "Normal distribution (μ,σ) should have negative curvature"
+        );
     }
 
     #[test]
@@ -220,8 +231,7 @@ mod tests {
         let ricci = RicciTensor::from_manifold(&manifold, &normal_metric_fn);
         let hess = DMatrix::zeros(2, 2);
         let grad = vec![0.0, 0.0];
-        let be = BakryEmeryCurvature::with_potential(
-            &ricci, &manifold.metric, &hess, &grad, 10.0);
+        let be = BakryEmeryCurvature::with_potential(&ricci, &manifold.metric, &hess, &grad, 10.0);
         assert!(be.k_be.is_finite());
     }
 

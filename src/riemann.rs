@@ -2,10 +2,10 @@
 //!
 //! R^i_{jkl} = ∂_k Γ^i_{jl} - ∂_l Γ^i_{jk} + Γ^i_{km} Γ^m_{jl} - Γ^i_{lm} Γ^m_{jk}
 
-use nalgebra::DMatrix;
-use serde::{Deserialize, Serialize};
 use crate::christoffel::ChristoffelSymbols;
 use crate::fisher::FisherManifold;
+use nalgebra::DMatrix;
+use serde::{Deserialize, Serialize};
 
 /// Riemann curvature tensor R^i_{jkl}.
 ///
@@ -38,9 +38,9 @@ impl RiemannTensor {
             let mut tm = theta.clone();
             tp[m] += eps;
             tm[m] -= eps;
-            let mp = FisherManifold::from_metric(
+            let _mp = FisherManifold::from_metric(
                 crate::fisher::ManifoldPoint::new(tp, manifold.family.clone()),
-                metric_fn(&theta.iter().map(|&t| t + 0.0).collect::<Vec<_>>()) // placeholder, overwritten
+                metric_fn(&theta.iter().map(|&t| t + 0.0).collect::<Vec<_>>()), // placeholder, overwritten
             );
             // Need to compute at the shifted point
             let theta_p = {
@@ -70,7 +70,9 @@ impl RiemannTensor {
             let mut partial = vec![vec![0.0; d * d]; d];
             for i in 0..d {
                 for jl in 0..d * d {
-                    partial[i][jl] = (gamma_p.get(i, jl / d, jl % d) - gamma_m.get(i, jl / d, jl % d)) / (2.0 * eps);
+                    partial[i][jl] = (gamma_p.get(i, jl / d, jl % d)
+                        - gamma_m.get(i, jl / d, jl % d))
+                        / (2.0 * eps);
                 }
             }
             dg.push(ChristoffelSymbols::from_raw(d, partial));
@@ -96,7 +98,10 @@ impl RiemannTensor {
             }
         }
 
-        Self { dim: d, components: riemann }
+        Self {
+            dim: d,
+            components: riemann,
+        }
     }
 
     /// Get R^i_{jkl}.
@@ -105,7 +110,14 @@ impl RiemannTensor {
     }
 
     /// Get the fully covariant R_{ijkl} = g_{im} R^m_{jkl}.
-    pub fn get_covariant(&self, metric: &DMatrix<f64>, j: usize, k: usize, l: usize, n: usize) -> f64 {
+    pub fn get_covariant(
+        &self,
+        metric: &DMatrix<f64>,
+        j: usize,
+        k: usize,
+        l: usize,
+        n: usize,
+    ) -> f64 {
         let mut val = 0.0;
         for i in 0..self.dim {
             val += metric[(i, n)] * self.get(i, j, k, l); // R_{n,j,k,l} = g_{n,i} R^i_{j,k,l}... wait
@@ -143,9 +155,8 @@ impl RiemannTensor {
             for j in 0..self.dim {
                 for k in 0..self.dim {
                     for l in 0..self.dim {
-                        let sum = self.get(i, j, k, l)
-                            + self.get(i, k, l, j)
-                            + self.get(i, l, j, k);
+                        let sum =
+                            self.get(i, j, k, l) + self.get(i, k, l, j) + self.get(i, l, j, k);
                         if sum.abs() > 1e-3 {
                             return false;
                         }
@@ -165,7 +176,7 @@ mod tests {
     fn normal_metric_fn(th: &[f64]) -> DMatrix<f64> {
         let sigma = th[1];
         let s2 = sigma * sigma;
-        DMatrix::from_row_slice(2, 2, &[1.0/s2, 0.0, 0.0, 2.0/s2])
+        DMatrix::from_row_slice(2, 2, &[1.0 / s2, 0.0, 0.0, 2.0 / s2])
     }
 
     #[test]
@@ -218,7 +229,7 @@ mod tests {
             let mut gg = DMatrix::zeros(dd, dd);
             for ii in 0..dd {
                 for jj in 0..dd {
-                    gg[(ii, jj)] = if ii == jj { 1.0/th[ii] } else { 0.0 } + 1.0/tk;
+                    gg[(ii, jj)] = if ii == jj { 1.0 / th[ii] } else { 0.0 } + 1.0 / tk;
                 }
             }
             gg

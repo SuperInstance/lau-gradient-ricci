@@ -1,6 +1,6 @@
 //! Fisher information metric tensor on statistical manifolds.
 
-use nalgebra::{DMatrix, DVector, Dynamic, OMatrix};
+use nalgebra::{DMatrix, DVector};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -42,9 +42,13 @@ pub struct ManifoldPoint {
 
 impl ManifoldPoint {
     pub fn new(theta: Vec<f64>, family: StatisticalFamily) -> Self {
-        assert_eq!(theta.len(), family.dimension(),
+        assert_eq!(
+            theta.len(),
+            family.dimension(),
             "Parameter dimension mismatch: got {}, expected {}",
-            theta.len(), family.dimension());
+            theta.len(),
+            family.dimension()
+        );
         Self { theta, family }
     }
 }
@@ -53,7 +57,9 @@ impl fmt::Display for ManifoldPoint {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "θ=[")?;
         for (i, v) in self.theta.iter().enumerate() {
-            if i > 0 { write!(f, ", ")?; }
+            if i > 0 {
+                write!(f, ", ")?;
+            }
             write!(f, "{:.4}", v)?;
         }
         write!(f, "]")
@@ -106,7 +112,11 @@ impl FisherManifold {
         }
         let family = StatisticalFamily::Categorical { k };
         let point = ManifoldPoint::new(theta, family.clone());
-        Self { family, point, metric: g }
+        Self {
+            family,
+            point,
+            metric: g,
+        }
     }
 
     /// Fisher metric for univariate normal N(μ, σ²) parameterized by (μ, σ).
@@ -114,13 +124,14 @@ impl FisherManifold {
     /// G = diag(1/σ², 2/σ²)
     pub fn univariate_normal(mu: f64, sigma: f64) -> Self {
         let s2 = sigma * sigma;
-        let g = DMatrix::from_row_slice(2, 2, &[
-            1.0 / s2, 0.0,
-            0.0, 2.0 / s2,
-        ]);
+        let g = DMatrix::from_row_slice(2, 2, &[1.0 / s2, 0.0, 0.0, 2.0 / s2]);
         let family = StatisticalFamily::MultivariateNormal { dim: 1 };
         let point = ManifoldPoint::new(vec![mu, sigma], family.clone());
-        Self { family, point, metric: g }
+        Self {
+            family,
+            point,
+            metric: g,
+        }
     }
 
     /// Fisher metric for multivariate normal N(μ, Σ) with Σ diagonal.
@@ -138,7 +149,11 @@ impl FisherManifold {
         theta.extend_from_slice(&sigmas);
         let family = StatisticalFamily::Generic { dim: d };
         let point = ManifoldPoint::new(theta, family.clone());
-        Self { family, point, metric: g }
+        Self {
+            family,
+            point,
+            metric: g,
+        }
     }
 
     /// Fisher metric for a 2D bivariate normal with full covariance.
@@ -150,16 +165,44 @@ impl FisherManifold {
         let det = 1.0 - r2;
 
         // 5 parameters: mu1, mu2, sigma1, sigma2, rho
-        let g = DMatrix::from_row_slice(5, 5, &[
-            1.0/s1sq,   rho/(s1*s2*det),  0.0,       0.0,                   0.0,
-            rho/(s1*s2*det), 1.0/s2sq,     0.0,       0.0,                   0.0,
-            0.0,        0.0,                (2.0-r2*r2)/(s1sq*det*det), -2.0*rho*rho/(s1*s2*det*det), -rho*rho/(s1sq*det),
-            0.0,        0.0,               -2.0*rho*rho/(s1*s2*det*det), (2.0-r2*r2)/(s2sq*det*det),  -rho*rho/(s2sq*det),
-            0.0,        0.0,               -rho*rho/(s1sq*det),        -rho*rho/(s2sq*det),        (1.0+r2)/(det*det),
-        ]);
+        let g = DMatrix::from_row_slice(
+            5,
+            5,
+            &[
+                1.0 / s1sq,
+                rho / (s1 * s2 * det),
+                0.0,
+                0.0,
+                0.0,
+                rho / (s1 * s2 * det),
+                1.0 / s2sq,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                (2.0 - r2 * r2) / (s1sq * det * det),
+                -2.0 * rho * rho / (s1 * s2 * det * det),
+                -rho * rho / (s1sq * det),
+                0.0,
+                0.0,
+                -2.0 * rho * rho / (s1 * s2 * det * det),
+                (2.0 - r2 * r2) / (s2sq * det * det),
+                -rho * rho / (s2sq * det),
+                0.0,
+                0.0,
+                -rho * rho / (s1sq * det),
+                -rho * rho / (s2sq * det),
+                (1.0 + r2) / (det * det),
+            ],
+        );
         let family = StatisticalFamily::MultivariateNormal { dim: 2 };
         let point = ManifoldPoint::new(vec![mu1, mu2, s1, s2, rho], family.clone());
-        Self { family, point, metric: g }
+        Self {
+            family,
+            point,
+            metric: g,
+        }
     }
 
     /// Dimension of the manifold.
@@ -171,7 +214,10 @@ impl FisherManifold {
     pub fn inverse_metric(&self) -> DMatrix<f64> {
         self.metric.clone().try_inverse().unwrap_or_else(|| {
             // Pseudo-inverse fallback
-            self.metric.clone().pseudo_inverse(1e-12).unwrap_or_else(|_| self.metric.clone())
+            self.metric
+                .clone()
+                .pseudo_inverse(1e-12)
+                .unwrap_or_else(|_| self.metric.clone())
         })
     }
 
@@ -184,16 +230,23 @@ impl FisherManifold {
     ///
     /// For nearby points: D_KL(p_θ || p_θ') ≈ ½ (θ'-θ)ᵀ G(θ) (θ'-θ)
     pub fn local_kl_divergence(&self, other_theta: &[f64]) -> f64 {
-        let d = DVector::from_iterator(self.dim(),
-            other_theta.iter().zip(self.point.theta.iter())
-                .map(|(a, b)| a - b));
+        let d = DVector::from_iterator(
+            self.dim(),
+            other_theta
+                .iter()
+                .zip(self.point.theta.iter())
+                .map(|(a, b)| a - b),
+        );
         let result = &d.transpose() * &self.metric * &d;
         result[(0, 0)] * 0.5
     }
 
     /// Numerical differentiation of the metric tensor.
-    /// Returns ∂G_ij/∂θ_k as a 3D array indexed [k][i][j].
-    pub fn metric_derivatives(&self, metric_fn: &dyn Fn(&[f64]) -> DMatrix<f64>) -> Vec<DMatrix<f64>> {
+    /// Returns ∂G_ij/∂θ_k as a 3D array indexed \[k\]\[i\]\[j\].
+    pub fn metric_derivatives(
+        &self,
+        metric_fn: &dyn Fn(&[f64]) -> DMatrix<f64>,
+    ) -> Vec<DMatrix<f64>> {
         let d = self.dim();
         let eps = 1e-6;
         let mut derivs = Vec::with_capacity(d);
@@ -224,13 +277,13 @@ mod tests {
     #[test]
     fn test_categorical_fisher_metric() {
         // Uniform on 3 categories: θ = (1/3, 1/3), θ₃ = 1/3
-        let manifold = FisherManifold::categorical(vec![1.0/3.0, 1.0/3.0]);
+        let manifold = FisherManifold::categorical(vec![1.0 / 3.0, 1.0 / 3.0]);
         let g = &manifold.metric;
         // G_ij = δ_ij * 3 + 3 = 3*δ_ij + 3
-        assert_relative_eq!(g[(0,0)], 6.0, epsilon = 1e-10);
-        assert_relative_eq!(g[(0,1)], 3.0, epsilon = 1e-10);
-        assert_relative_eq!(g[(1,0)], 3.0, epsilon = 1e-10);
-        assert_relative_eq!(g[(1,1)], 6.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(0, 0)], 6.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(0, 1)], 3.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(1, 0)], 3.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(1, 1)], 6.0, epsilon = 1e-10);
     }
 
     #[test]
@@ -241,49 +294,48 @@ mod tests {
         // G_00 = 1/0.5 + 1/0.2 = 2 + 5 = 7
         // G_01 = 1/0.2 = 5
         // G_11 = 1/0.3 + 1/0.2 = 10/3 + 5 = 25/3
-        assert_relative_eq!(g[(0,0)], 7.0, epsilon = 1e-10);
-        assert_relative_eq!(g[(0,1)], 5.0, epsilon = 1e-10);
-        assert_relative_eq!(g[(1,1)], 25.0/3.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(0, 0)], 7.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(0, 1)], 5.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(1, 1)], 25.0 / 3.0, epsilon = 1e-10);
     }
 
     #[test]
     fn test_univariate_normal_metric() {
         let manifold = FisherManifold::univariate_normal(0.0, 1.0);
         let g = &manifold.metric;
-        assert_relative_eq!(g[(0,0)], 1.0, epsilon = 1e-10); // 1/σ²
-        assert_relative_eq!(g[(1,1)], 2.0, epsilon = 1e-10); // 2/σ²
-        assert_relative_eq!(g[(0,1)], 0.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(0, 0)], 1.0, epsilon = 1e-10); // 1/σ²
+        assert_relative_eq!(g[(1, 1)], 2.0, epsilon = 1e-10); // 2/σ²
+        assert_relative_eq!(g[(0, 1)], 0.0, epsilon = 1e-10);
     }
 
     #[test]
     fn test_univariate_normal_metric_sigma2() {
         let manifold = FisherManifold::univariate_normal(1.0, 2.0);
         let g = &manifold.metric;
-        assert_relative_eq!(g[(0,0)], 0.25, epsilon = 1e-10); // 1/4
-        assert_relative_eq!(g[(1,1)], 0.5, epsilon = 1e-10);  // 2/4
+        assert_relative_eq!(g[(0, 0)], 0.25, epsilon = 1e-10); // 1/4
+        assert_relative_eq!(g[(1, 1)], 0.5, epsilon = 1e-10); // 2/4
     }
 
     #[test]
     fn test_diagonal_multivariate_normal() {
-        let manifold = FisherManifold::diagonal_multivariate_normal(
-            vec![0.0, 1.0], vec![1.0, 2.0]);
+        let manifold = FisherManifold::diagonal_multivariate_normal(vec![0.0, 1.0], vec![1.0, 2.0]);
         assert_eq!(manifold.dim(), 4);
         let g = &manifold.metric;
-        assert_relative_eq!(g[(0,0)], 1.0, epsilon = 1e-10);
-        assert_relative_eq!(g[(1,1)], 0.25, epsilon = 1e-10);
-        assert_relative_eq!(g[(2,2)], 2.0, epsilon = 1e-10);
-        assert_relative_eq!(g[(3,3)], 0.5, epsilon = 1e-10);
+        assert_relative_eq!(g[(0, 0)], 1.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(1, 1)], 0.25, epsilon = 1e-10);
+        assert_relative_eq!(g[(2, 2)], 2.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(3, 3)], 0.5, epsilon = 1e-10);
         // Off-diagonal should be zero
-        assert_relative_eq!(g[(0,1)], 0.0, epsilon = 1e-10);
-        assert_relative_eq!(g[(0,2)], 0.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(0, 1)], 0.0, epsilon = 1e-10);
+        assert_relative_eq!(g[(0, 2)], 0.0, epsilon = 1e-10);
     }
 
     #[test]
     fn test_inverse_metric() {
         let manifold = FisherManifold::univariate_normal(0.0, 1.0);
         let g_inv = manifold.inverse_metric();
-        assert_relative_eq!(g_inv[(0,0)], 1.0, epsilon = 1e-10);
-        assert_relative_eq!(g_inv[(1,1)], 0.5, epsilon = 1e-10);
+        assert_relative_eq!(g_inv[(0, 0)], 1.0, epsilon = 1e-10);
+        assert_relative_eq!(g_inv[(1, 1)], 0.5, epsilon = 1e-10);
     }
 
     #[test]
@@ -317,7 +369,7 @@ mod tests {
         let g = &manifold.metric;
         for i in 0..g.nrows() {
             for j in 0..g.ncols() {
-                assert_relative_eq!(g[(i,j)], g[(j,i)], epsilon = 1e-12);
+                assert_relative_eq!(g[(i, j)], g[(j, i)], epsilon = 1e-12);
             }
         }
     }

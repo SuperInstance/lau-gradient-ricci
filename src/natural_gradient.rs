@@ -5,9 +5,9 @@
 //!
 //! This is the steepest descent direction in Fisher-Rao geometry.
 
+use crate::fisher::FisherManifold;
 use nalgebra::{DMatrix, DVector};
 use serde::{Deserialize, Serialize};
-use crate::fisher::FisherManifold;
 
 /// Result of a natural gradient step.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -30,11 +30,8 @@ impl NaturalGradient {
     /// Compute the natural gradient at a point.
     ///
     /// `grad` is the Euclidean gradient of the loss function.
-    pub fn compute(
-        manifold: &FisherManifold,
-        grad: &[f64],
-    ) -> Self {
-        let d = manifold.dim();
+    pub fn compute(manifold: &FisherManifold, grad: &[f64]) -> Self {
+        let _d = manifold.dim();
         let g = &manifold.metric;
         let g_inv = manifold.inverse_metric();
 
@@ -52,14 +49,12 @@ impl NaturalGradient {
     }
 
     /// Take a natural gradient descent step.
-    pub fn step(
-        manifold: &FisherManifold,
-        grad: &[f64],
-        step_size: f64,
-    ) -> Self {
+    pub fn step(manifold: &FisherManifold, grad: &[f64], step_size: f64) -> Self {
         let mut ng = Self::compute(manifold, grad);
         ng.step_size = step_size;
-        ng.theta = ng.theta.iter()
+        ng.theta = ng
+            .theta
+            .iter()
             .zip(ng.natural_gradient.iter())
             .map(|(t, g)| t - step_size * g)
             .collect();
@@ -140,7 +135,7 @@ mod tests {
     fn normal_metric_fn(th: &[f64]) -> DMatrix<f64> {
         let sigma = th[1].max(0.01);
         let s2 = sigma * sigma;
-        DMatrix::from_row_slice(2, 2, &[1.0/s2, 0.0, 0.0, 2.0/s2])
+        DMatrix::from_row_slice(2, 2, &[1.0 / s2, 0.0, 0.0, 2.0 / s2])
     }
 
     #[test]
@@ -190,7 +185,12 @@ mod tests {
         let traj = NaturalGradient::optimize(
             vec![0.0, 2.0],
             crate::fisher::StatisticalFamily::MultivariateNormal { dim: 1 },
-            &loss_fn, &normal_metric_fn, 0.1, 100, 1e-8);
+            &loss_fn,
+            &normal_metric_fn,
+            0.1,
+            100,
+            1e-8,
+        );
         assert!(traj.len() > 1);
         let final_theta = &traj.last().unwrap().theta;
         // Should converge near (2, 1)

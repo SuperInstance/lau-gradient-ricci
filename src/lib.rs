@@ -1,3 +1,9 @@
+// Deliberate allows (STANDARDS): the tensor kernels index with the loop
+// variables because the code mirrors index notation (R^i_{jkl}, partial[i][jl]);
+// iterator rewrites would obscure the formulas. type_complexity: the natural-
+// gradient solver takes two closures whose full types are the API.
+#![allow(clippy::needless_range_loop, clippy::type_complexity)]
+#![doc = include_str!("../README.md")]
 //! # lau-gradient-ricci
 //!
 //! Ricci curvature of information geometry — the bridge between the Fisher metric
@@ -12,22 +18,22 @@
 //!
 //! This crate computes K from the Fisher-Ricci curvature.
 
-pub mod fisher;
-pub mod christoffel;
-pub mod riemann;
-pub mod ricci;
 pub mod bakry_emery;
-pub mod spectral;
+pub mod belief;
+pub mod christoffel;
+pub mod fisher;
 pub mod geodesic;
 pub mod natural_gradient;
-pub mod belief;
+pub mod ricci;
+pub mod riemann;
+pub mod spectral;
 
-pub use fisher::{FisherManifold, StatisticalFamily};
-pub use christoffel::ChristoffelSymbols;
-pub use riemann::RiemannTensor;
-pub use ricci::RicciTensor;
 pub use bakry_emery::BakryEmeryCurvature;
-pub use spectral::SpectralGap;
+pub use belief::BeliefGeometry;
+pub use christoffel::ChristoffelSymbols;
+pub use fisher::{FisherManifold, StatisticalFamily};
 pub use geodesic::GeodesicDistance;
 pub use natural_gradient::NaturalGradient;
-pub use belief::BeliefGeometry;
+pub use ricci::RicciTensor;
+pub use riemann::RiemannTensor;
+pub use spectral::SpectralGap;
